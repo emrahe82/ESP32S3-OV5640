@@ -1,0 +1,22 @@
+{
+  "port": "COM12",
+  "profile": "h1440",
+  "flash": false,
+  "preview": true,
+  "mode": "hardware",
+  "shutdown_confirmed": false,
+  "error": "TimeoutError('No T98 handshake')",
+  "frames": 0,
+  "crc_errors": 0,
+  "decode_errors": 0,
+  "flat_frames": 0,
+  "missing_seq": null,
+  "transitions": 0,
+  "hits": 0,
+  "arrival_fps": null,
+  "delivered_device_fps": null,
+  "decoded_fps": null,
+  "valid_intervals": 0,
+  "qvga_frames": 0,
+  "clock_median": null
+}

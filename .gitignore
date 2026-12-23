@@ -1,0 +1,11 @@
+/build/
+/managed_components/
+/sdkconfig
+/sdkconfig.old
+/hardware*/
+*.zip
+__pycache__/
+.venv/
+.env
+*.png
+*.jpg
