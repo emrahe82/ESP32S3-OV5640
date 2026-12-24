@@ -1,60 +1,104 @@
 # SO-101 tutucu kamerası deney raporu
-23 Aralık 2026 · ESP32-S3 + OV5640 · v0.9.8
+23–24 Aralık 2026 · ESP32-S3 + OV5640 · v0.9.9c
 
 ## Projenin amacı
 
 SO-101 robot kolunun tutucusuna küçük bir kamera yerleştirerek LeRobot ile nesne kavrama çalışmalarında, tutucu parmakları ile hedef nesnenin birbirine göre konumunu yakından izlemeyi amaçlıyoruz. Kol hareket ederken görüntü gecikirse robot, nesneye yaklaşmasını eski bir kareye göre yönlendirebilir.
 
-Bu deneyde ESP32-S3 ve OV5640 ile aşırı ısınmadan, nesne kenarlarını ayırt edebileceğimiz 320 × 240 görüntüyü USB üzerinden bilgisayara düzenli olarak saniyede 30 kare aktarmayı hedefledik. Sensörün örnekleme ve zamanlama ayarlarını değiştirerek hem karelerin ne sıklıkta geldiğini hem de sahnedeki bir değişikliğin bilgisayarda ne kadar sürede işlenmeye hazır olduğunu ölçtük.
+İlk aşamada ESP32-S3 ve OV5640 ile aşırı ısınmadan, nesne kenarlarını ayırt edebileceğimiz 320 × 240 görüntüyü USB üzerinden bilgisayara düzenli olarak saniyede 30 kare aktarmayı hedefledik. Sensörün örnekleme ve zamanlama ayarlarını değiştirerek hem karelerin ne sıklıkta geldiğini hem de sahnedeki bir değişikliğin bilgisayarda ne kadar sürede işlenmeye hazır olduğunu ölçtük.
 
-## Karar
+## Karar ve ölçülen sonuç
 
-**h1920 referans profil olarak seçildi.** Beş saniyelik önizlemede 150 QVGA kare teslim edildi. 149 kare aralığı 33,109–33,453 ms arasındaydı. CRC, JPEG çözme ve sıra numarası hatası kaydedilmedi. h1800 daha hızlıydı ancak görüntünün ortasında renkli parazit ve yerel beyazlaşma vardı.
+**24 Aralık 2026 itibarıyla sabit kamera ayarları v0.9.9c / f1300 profilidir.** İlk hedef olan 30 FPS’yi aştık. Beş saniyelik optik testte 260 kareyi 52,08 FPS hızla teslim aldık. Masa sahnesinin önizlemesinde başlangıçtaki tek kesinti dahil ortalama 51,08 FPS ölçtük. Her iki koşuda da 320 × 240 kareler çözüldü. CRC hatası, JPEG çözme hatası ve iletilen sıra numaralarında boşluk kaydedilmedi.
 
-## Deney düzeni
+Bu seçim sonraki geliştirmelerde karşılaştırma için sabit bir başlangıç sağlar. Uzun süreli çalışma, termal kararlılık ve gerçek kavrama başarısı henüz doğrulanmadı.
 
-320 × 240 JPEG, kalite ayarı 12, iki PSRAM tamponu, CAMERA_GRAB_LATEST. XCLK 8 MHz, nominal PLL 600 MHz, ölçülen PCLK yaklaşık 7,5 MHz. h1920 için HTS 1920, VTS 520, X/Y artışı 0x71, manuel pozlama 142 satır (yaklaşık 9,09 ms), gain ayarı 21. Modelde FPS = 30 000 000 / (HTS × VTS). Bu model kare periyodunu öngörür. Fiziksel fotodiyot sayısını veya ISP aşamalarının sürelerini ölçmez.
+| Ölçüt | v0.9.8 h1920 | v0.9.9c f1300 |
+|---|---:|---:|
+| Optik testte teslim hızı | 30,05 FPS | 52,08 FPS |
+| Medyan kare periyodu | 33,28 ms | 19,20 ms |
+| Ekran komutundan JPEG çözümüne medyan | 75,36 ms | 63,17 ms |
+| Aynı ölçümün P95 değeri | 83,18 ms | 78,06 ms |
+| Pozlama | 9,088 ms | 9,088 ms |
 
-## Gerçek donanım sonuçları
+Optik koşularda teslim hızı %73,3 arttı. Medyan gecikme 12,19 ms (%16,2) azaldı. Her koşuda sekiz geçiş var. Bu fark, testler arasında gözlenen değişimdir. 50 ms bir üst sınır değildir.
 
-| Sürüm ve profil | HTS | VTS | Teslim FPS | Değerlendirme |
-|---|---:|---:|---:|---|
-| 0.9.6 base600 | 2060 | 984 | 14,80 | X/Y 0x31 |
-| 0.9.6 sub71 | 2060 | 984 | 14,80 | 0x71 tek başına hız kazandırmadı |
-| 0.9.6 sub71v520 | 2060 | 520 | 28,01 | Görüntü var |
-| 0.9.8 sub71v520 | 2060 | 520 | 27,80 | Kontrol koşusu |
-| **0.9.8 h1920** | **1920** | **520** | **30,05** | **Seçilen profil** |
-| 0.9.8 h1800 | 1800 | 520 | 31,65 | Bölgesel bozulma |
-| 0.9.8 h1600 | 1600 | 520 | 35,86 | Sabit dikey çizgiler |
-| 0.9.8 h1440 | 1440 | 520 | 39,66 | Sabit dikey çizgiler |
-| 0.9.8 h1280 | 1280 | 520 | — | Teslim edilen kare yok |
+## Sabit ayarlar
 
-Tabloda her profil için tamamlanan önizleme esas alındı. h1280 başarısız koşudur. Bağlantı zaman aşımı ve yarım aktarım kayıtları da arşivde tutuldu. h1600 ve h1440 koşularında toplam 376 karede JPEG boyutu 13.225 bayt, merkez parlaklığı 128 olarak sabit kaldı. Kontrol edilen PNG örnekleri aynıydı. Başarılı CRC ve JPEG çözme tek başına kullanılabilir görüntü kanıtı sağlamıyor. HTS ile bozulma ilişkisi gözlendi, iç donanım nedeni belirlenmedi. Kadraj ve ışık sabitlenmedi.
+| Parametre | f1300 |
+|---|---|
+| Görüntü | 320 × 240 JPEG, kalite ayarı 12 |
+| XCLK / nominal PLL VCO / ölçülen PCLK | 8 / 600 / 7,5 MHz |
+| HTS / VTS | 1920 / 300 |
+| XINC / YINC | 0xF1 / 0xF1 |
+| Adres penceresi | (0, 0) – (2623, 1951), ofsetler sıfır |
+| ISP ölçekleme | Kapalı, 0x5001 = 0x83 |
+| Pozlama / kazanç | 142 × 64 µs = 9,088 ms / ayar 21, ham değer 335 |
+| Tamponlar | 2 PSRAM tamponu, CAMERA_GRAB_LATEST |
+| Ölçüm süresi | Her açılışta bir kez 5 saniye |
 
-## Optik gecikme
+Profil adındaki son üç rakam VTS değeridir. 300 zamanlama periyodu × 64 µs = 19,2 ms ve 1 / 0,0192 ≈ 52,08 FPS. 320 × 240 görüntüde 76.800 piksel var. Sensörün kaç fotodiyot okuduğu ve kaç ADC dönüşümü yaptığı ölçülmedi. Aynı adres penceresi görüş açısının bütünüyle korunduğunu kanıtlamaz.
 
-h1920 · 23.05.35 · 150 kare · 8/8 geçiş · 30,048 FPS. Tam ekran komutu öncesinde PC saati kaydedildi. Merkez parlaklığında beklenen yönde en az 60 seviye değişen ilk karenin zamanları kullanıldı.
+## Deneylerin sırası
 
-| Komuttan itibaren, ms | Min | Medyan | P95 | Maks |
+| Sürüm / profil | Denenen değişiklik | Önizleme sonucu |
+|---|---|---|
+| v0.9.8 h1920 | 0x71, ölçekleme açık, VTS 520 | 30,05 FPS, önceki referans |
+| v0.9.9 f1328 | 0xF1, sıfır ofset, ölçekleme kapalı, 328 × 244 | 15,02 FPS, çapraz görüntü |
+| v0.9.9 h1920 | Aynı firmware’de önceki profil | 30,05 FPS, düzgün görüntü |
+| v0.9.9b f1320 | Çıkış 320 × 240, VTS 520 | 30,05 FPS, kayma giderildi |
+| v0.9.9c f1300 | VTS 520’den 300’e indirildi | 51,08 FPS, medyan periyot 19,20 ms |
+
+328 × 244 denemesinde 75 kareye karşılık 75 erken JPEG veri sonu uyarısı görüldü. Örneklerde satır başına 8 piksel kayma vardı. Çözücü yine de görüntü döndürdüğü için hata sayacı sıfır kaldı. 320 × 240’a dönünce kayma giderildi. İç neden kesinleşmedi. Hız artışı VTS düşürüldüğünde gerçekleşti. 0xF1 tek başına FPS artışı sağlamadı.
+
+[Önceki deneyler ve başarısız HTS profilleri](RAPOR-v0.9.8.md)
+
+## Önizlemede başlangıç kesintisi
+
+255 kare arasındaki 254 zaman aralığının birinde, 4. ve 5. kare damgaları arasında 115,208 ms geçti. Bu, yaklaşık altı normal periyottur. İlk pencere çağrısı 103,314 ms ve üçüncü karede USB yazma 104,762 ms sürdü. Bu örtüşme, PC tarafındaki beklemenin aktarımı yavaşlatmış olabileceğini düşündürüyor. Nedeni kesinleşmedi. Kalan 253 aralık ortalama 52,084 FPS’ye karşılık geldi. Sıra numaraları yalnızca gönderilen kareleri sayar.
+
+| Önizlemede ölçülen süre | Medyan | P95 |
+|---|---:|---:|
+| Kare damgaları arası | 19,200 ms | 19,215 ms |
+| Sürücü damgasından tampon teslimine | 19,393 ms | 19,425 ms |
+| Tampon bekleme | 15,158 ms | 15,606 ms |
+| ESP32 CRC | 0,427 ms | 0,498 ms |
+| ESP32 USB yazma | 3,581 ms | 5,038 ms |
+| PC ilk bayttan JPEG sonuna | 4,919 ms | 8,477 ms |
+| JPEG alım sonundan çözüm sonuna | 0,485 ms | 0,954 ms |
+
+Tampon beklemesi kare üretimiyle, USB yazma da PC okumasıyla örtüşebilir. Bu süreler toplanamaz. Sürücü damgası pozlama başlangıcını vermiyor. ISP ve JPEG kodlama süreleri ayrı ölçülmedi.
+
+## Optik gecikme ve ölçüm sınırları
+
+24 Aralık 02.30.02 koşusunda 8 geçişin 8’i algılandı. PC, ekran değişikliği komutundan hemen önce zamanı kaydetti. Merkez parlaklığında beklenen yönde en az 60 seviye fark görülen ilk karenin zamanları kullanıldı.
+
+| Ekran komutundan itibaren | Min | Medyan | P95 | Maks |
 |---|---:|---:|---:|---:|
-| PC alımı | 50,591 | 75,061 | 82,866 | 83,878 |
-| BGR çözülmüş | 50,935 | 75,359 | 83,181 | 84,162 |
-| Geçiş algılanmış | 51,045 | 75,458 | 83,295 | 84,265 |
-| 224 × 224 RGB CHW float32 hazır | 51,891 | 76,553 | 84,263 | 85,134 |
+| JPEG alındı | 43,254 | 62,579 | 77,534 | 81,217 |
+| JPEG çözüldü (BGR) | 43,670 | 63,166 | 78,056 | 81,738 |
+| Geçiş algılandı | 43,785 | 63,441 | 78,199 | 81,864 |
 
-Ekran ve işletim sistemi gecikmesi ölçüme dahildir. Model çıkarımı ve motor yanıtı hariçtir. Sekiz geçişle P95 tahmini sınırlıdır. 50 homojen kare siyah-beyaz testle uyumludur. Ekran testinin JPEG boyutları gerçek sahneden farklı olabilir.
+Tüm süreler ms cinsindendir. Karşılaştırma iki sürümde de BGR aşamasında biter. v0.9.8’deki 224 × 224 model hazırlığı v0.9.9c’de kaldırıldı. Ekran, işletim sistemi ve USB etkileri ölçüme dahildir. Model ve motor süreleri kapsam dışıdır. Optik testte medyan JPEG 2.698 bayt, masa sahnesinde 6.830 bayttı.
 
-Medyan kare periyodu 33,280 ms, sürücü damgasından tampon teslimine 33,493 ms, PC alımından hazırlık sonuna 1,371 ms. Ölçüm aralıkları çakışabilir. 33,009 ms tampon bekleme süresi kare üretimiyle örtüşür. Bu süreleri toplamak veya medyan farkını tek bir sensör aşamasına atamak doğru olmaz.
+Manuel kronometrede 44, 47, 57 ve 59 ms okundu. Bunlar seçilmiş örneklerdir. 144 Hz ekranın 6,94 ms yenileme periyodu 9,09 ms pozlamadan kısa olduğu için rakamlar üst üste binebilir. FIFO ve LATEST için tekil 44 ve 47 ms ölçümleri tampon etkisini belirlemeye yetmez. Monitörden bağımsız kamera gecikmesi ölçülmedi.
 
-## Kanıt ve sınırlar
+## Kullanım ve sonraki adım
 
-[Önizleme kaydı](../results/hardware98_h1920_20261223_230255_897010/report.json) · [Optik test özeti](../results/optical_h1920.csv) · [Tüm kayıtlar](../results/)
+Kısa testlerde belirgin ısınma hissedilmedi. Sıcaklık ölçülmedi. Görüntü karanlık ve grenli olabilse de masa üzerindeki nesneler örneklerde seçilebildi. v1.0 için kamera ayarlarını sabit tutarak sürekli akış, USB’yi çıkarmadan yeniden başlatma, sıcaklık takibi ve LeRobot’ta kavrama deneyi planlanıyor.
 
-Optik tablo paylaşılan konsol çıktısından aktarıldı. Bu koşunun ham geçiş dosyası sağlanmadı. Önizleme CSV ve JSON dosyaları deney ZIP’lerinden alındı. Özel kamera kareleri depoya eklenmedi. Kısa testlerde kullanıcı belirgin ısınma bildirmedi. Sıcaklık sensörü verisi ve sürekli çalışma doğrulaması yok.
+## Kayıtlar
 
-## Sonraki çalışmalar
+- [v0.9.9c önizleme ham verisi](../results/hardware99c_f1300_20261224_022804_333818/frames.csv)
+- [v0.9.9c optik özet](../results/optical_f1300.csv) ve [v0.9.8 optik özet](../results/optical_h1920.csv) konsol çıktılarından aktarıldı. Ham optik geçişler arşivde yok.
+- [Kaynak kod ve derleme](../v0.9.9c/) · [Önizleme kayıtları](../results/). Özel görüntüler dahil edilmedi.
 
-1. h1920 ile uzun süreli sıcaklık ve kare sürekliliği ölçümü.
-2. Daha çok optik geçiş ve ekran gecikmesini ayıran bağımsız ışık referansı.
-3. Sabit çizgi desenini yakalayan görüntü kontrolü.
-4. Görüş açısı ve tutucu kapsamasını ölçerek sensör okuma penceresini daraltma deneyi.
+## Arşivlenen firmware
+
+`SO101_099c_Build.zip` içinden arşive alınan `v0.9.9c/so101_cam_v099c_merged.bin` dosyası 395.088 bayttır. Boyut, 24 Aralık 2026 tarihli yükleme kaydıyla eşleşiyor. Derleme paketindeki kaynak ve yapılandırma dosyaları arşivdeki sürümle bayt düzeyinde aynı. Önyükleyici ve uygulama görüntülerinin gömülü SHA-256 değerleri doğrulandı.
+
+Dosyanın SHA-256 değeri
+
+```text
+c59be0dc378fef1ab5b20b75fcd54c9901152a3166d85cfaff2fae80bb1a561b
+```

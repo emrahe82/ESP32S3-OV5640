@@ -1,0 +1,4 @@
+metric,n,min,p50,p95,max
+screen_to_rx_ms,8,43.254,62.579,77.534,81.217
+screen_to_bgr_ms,8,43.670,63.166,78.056,81.738
+screen_to_detected_ms,8,43.785,63.441,78.199,81.864
